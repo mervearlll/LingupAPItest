@@ -1,0 +1,39 @@
+# LingUp API testleri — her gece 01:00'de (İstanbul saati) otomatik çalışır.
+name: Nightly API Tests
+
+on:
+  schedule:
+    # GitHub cron saatleri UTC'dir. İstanbul = UTC+3 → 01:00 İstanbul = 22:00 UTC
+    # Alanlar: dakika saat gün ay haftanın-günü
+    - cron: "0 22 * * *"
+  # GitHub'daki "Run workflow" butonuyla elle çalıştırabilmek için
+  workflow_dispatch:
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Kodu indir
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Bağımlılıkları yükle
+        run: pip install -r requirements.txt
+
+      - name: Testleri çalıştır
+        run: pytest
+
+      - name: HTML raporunu kaydet
+        if: always()   # testler kalsa bile raporu yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-raporu
+          path: reports/report.html
+          retention-days: 14
